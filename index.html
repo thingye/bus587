@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="587 柏麗購物大道">
+<meta name="apple-mobile-web-app-title" content="巴士到站">
 <meta name="theme-color" content="#000000">
-<title>587 柏麗購物大道</title>
+<title>巴士到站</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -17,46 +17,73 @@
     font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
     min-height: 100vh;
     min-height: 100dvh;
-    padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+    padding: calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
   }
-  main { max-width: 560px; margin: 0 auto; }
-  h1 { font-size: 28px; line-height: 1.25; margin: 0 0 6px; font-weight: 700; }
-  .route { font-size: 20px; color: #ccc; margin: 0 0 28px; }
-  .status { font-size: 22px; line-height: 1.5; color: #ddd; padding: 32px 0; text-align: center; }
-  .first { text-align: center; padding: 12px 0 28px; border-bottom: 1px solid #333; }
-  .first .minutes { color: #ffd60a; font-size: 96px; line-height: 1; font-weight: 800; letter-spacing: -2px; }
-  .first .unit { color: #ffd60a; font-size: 30px; font-weight: 700; margin-top: 8px; }
-  .first .dest { font-size: 26px; font-weight: 700; margin-top: 22px; }
-  .first .time, .first .remark { font-size: 20px; color: #ddd; margin-top: 8px; }
-  .eta { display: flex; justify-content: space-between; gap: 16px; padding: 20px 2px; border-bottom: 1px solid #333; }
-  .eta .left { min-width: 0; }
-  .eta .dest { font-size: 22px; font-weight: 700; }
-  .eta .time, .eta .remark { font-size: 17px; color: #ccc; margin-top: 5px; }
-  .eta .minutes { font-size: 34px; font-weight: 800; white-space: nowrap; }
-  .eta .minutes small { font-size: 17px; font-weight: 600; }
-  .updated { color: #999; font-size: 15px; text-align: center; margin-top: 24px; }
-  button {
-    display: block; margin: 20px auto 0; padding: 14px 34px;
-    background: #ffd60a; color: #000; border: 0; border-radius: 999px;
-    font-size: 20px; font-weight: 700; font-family: inherit;
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 700; color: #aaa; margin: 18px 2px 8px; }
+  h1:first-child { margin-top: 0; }
+  .row {
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 2px;
+    border-bottom: 1px solid #2c2c2e;
+    min-height: 78px;
+  }
+  .route { font-size: 36px; line-height: 1; font-weight: 800; letter-spacing: -1px; }
+  .company { font-size: 14px; color: #999; margin-top: 5px; }
+  .dest { font-size: 19px; line-height: 1.3; font-weight: 600; }
+  .etas { text-align: right; white-space: nowrap; }
+  .minutes { display: flex; align-items: baseline; justify-content: flex-end; gap: 14px; }
+  .minutes span { color: #8e8e93; font-size: 24px; font-weight: 700; min-width: 34px; text-align: right; }
+  .minutes span:first-child { color: #ffd60a; font-size: 36px; font-weight: 800; }
+  .unit { color: #777; font-size: 13px; margin-top: 4px; }
+  .state { color: #aaa; font-size: 19px; font-weight: 600; white-space: nowrap; }
+  .updated { color: #777; font-size: 14px; text-align: center; margin-top: 22px; }
+  @media (max-width: 430px) {
+    .row { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 9px; }
+    .route { font-size: 32px; }
+    .dest { font-size: 17px; }
+    .minutes { gap: 10px; }
+    .minutes span { font-size: 21px; min-width: 28px; }
+    .minutes span:first-child { font-size: 32px; }
   }
 </style>
 </head>
 <body>
-<main>
-  <h1>柏麗購物大道</h1>
-  <p class="route">城巴 587</p>
-  <div id="content"><div class="status">載入中…</div></div>
-  <div id="updated" class="updated"></div>
-</main>
+<main id="app"></main>
+<div id="updated" class="updated"></div>
 <script>
 (function () {
   "use strict";
-  var STOP_KEY = "bus587_stop_id";
-  var content = document.getElementById("content");
+
+  var CACHE_KEY = "bus_eta_stop_ids_v2";
+  var GROUPS = [
+    {
+      title: "587 · 柏麗購物大道",
+      routes: [
+        { co: "CTB", company: "城巴", route: "587", stopName: "柏麗購物大道", dest: "西沙灣" }
+      ]
+    },
+    {
+      title: "Work · 田寮上車",
+      routes: [
+        { co: "KMB", company: "九巴", route: "287", stopName: "田寮", dest: "大學站" },
+        { co: "CTB", company: "城巴", route: "580", stopName: "田寮", dest: "沙田市中心" },
+        { co: "CTB", company: "城巴", route: "581", stopName: "田寮", dest: "馬鞍山市中心" },
+        { co: "KMB", company: "九巴", route: "99", stopName: "田寮", dest: "恆安" },
+        { co: "CTB", company: "城巴", route: "582", stopName: "田寮", dest: "白石角" }
+      ]
+    }
+  ];
+
+  var app = document.getElementById("app");
   var updated = document.getElementById("updated");
   var timer = null;
   var loading = false;
+  var rows = [];
+  var stopDetailCache = {};
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -65,17 +92,22 @@
     return node;
   }
 
-  function showStatus(text, retry) {
-    content.textContent = "";
-    var box = el("div", "status", text);
-    if (retry) {
-      var button = el("button", "", "重試");
-      button.type = "button";
-      button.addEventListener("click", load);
-      box.appendChild(button);
-    }
-    content.appendChild(box);
-  }
+  GROUPS.forEach(function (group) {
+    app.appendChild(el("h1", "", group.title));
+    group.routes.forEach(function (item) {
+      var row = el("section", "row");
+      var left = el("div");
+      left.appendChild(el("div", "route", item.route));
+      left.appendChild(el("div", "company", item.company));
+      var right = el("div", "etas");
+      right.appendChild(el("div", "state", "載入中…"));
+      row.appendChild(left);
+      row.appendChild(el("div", "dest", "往" + item.dest));
+      row.appendChild(right);
+      app.appendChild(row);
+      rows.push({ item: item, right: right });
+    });
+  });
 
   function fetchJson(url) {
     return fetch(url, { cache: "no-store" }).then(function (res) {
@@ -84,35 +116,76 @@
     });
   }
 
-  function findStopId() {
-    var saved = null;
-    try { saved = localStorage.getItem(STOP_KEY); } catch (e) {}
-    if (saved) return Promise.resolve(saved);
+  function routeStopUrl(item, dir) {
+    if (item.co === "CTB") {
+      return "https://rt.data.gov.hk/v2/transport/citybus/route-stop/CTB/" + item.route + "/" + dir;
+    }
+    return "https://data.etabus.gov.hk/v1/transport/kmb/route-stop/" + item.route + "/" + dir + "/1";
+  }
 
-    var directions = ["outbound", "inbound"];
-    return Promise.all(directions.map(function (dir) {
-      return fetchJson("https://rt.data.gov.hk/v2/transport/citybus/route-stop/CTB/587/" + dir);
+  function stopUrl(item, stopId) {
+    if (item.co === "CTB") {
+      return "https://rt.data.gov.hk/v2/transport/citybus/stop/" + encodeURIComponent(stopId);
+    }
+    return "https://data.etabus.gov.hk/v1/transport/kmb/stop/" + encodeURIComponent(stopId);
+  }
+
+  function etaUrl(item, stopId) {
+    if (item.co === "CTB") {
+      return "https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/" + encodeURIComponent(stopId) + "/" + item.route;
+    }
+    return "https://data.etabus.gov.hk/v1/transport/kmb/eta/" + encodeURIComponent(stopId) + "/" + item.route + "/1";
+  }
+
+  function readCache() {
+    try {
+      var parsed = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}");
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function writeCache(cache) {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+  }
+
+  function cacheKey(item) {
+    return item.co + "_" + item.route;
+  }
+
+  function nameMatches(name, stopName) {
+    if (!name) return false;
+    if (name.indexOf(stopName) !== -1) return true;
+    return stopName === "柏麗購物大道" && name.indexOf("栢麗購物大道") !== -1;
+  }
+
+  function findStopId(item) {
+    return Promise.all(["outbound", "inbound"].map(function (dir) {
+      return fetchJson(routeStopUrl(item, dir));
     })).then(function (results) {
       var seen = {};
       var stopIds = [];
       results.forEach(function (result) {
-        (result.data || []).forEach(function (item) {
-          if (item.stop && !seen[item.stop]) {
-            seen[item.stop] = true;
-            stopIds.push(item.stop);
+        (result.data || []).forEach(function (entry) {
+          if (entry.stop && !seen[entry.stop]) {
+            seen[entry.stop] = true;
+            stopIds.push(entry.stop);
           }
         });
       });
       return Promise.all(stopIds.map(function (stopId) {
-        return fetchJson("https://rt.data.gov.hk/v2/transport/citybus/stop/" + encodeURIComponent(stopId))
-          .then(function (result) { return result.data || {}; })
-          .catch(function () { return {}; });
+        var detailKey = item.co + "_" + stopId;
+        if (!stopDetailCache[detailKey]) {
+          stopDetailCache[detailKey] = fetchJson(stopUrl(item, stopId))
+            .then(function (result) { return result.data || {}; })
+            .catch(function () { return {}; });
+        }
+        return stopDetailCache[detailKey];
       }));
     }).then(function (stops) {
       for (var i = 0; i < stops.length; i++) {
-        var name = stops[i].name_tc || "";
-        if (name.indexOf("柏麗購物大道") !== -1 || name.indexOf("栢麗購物大道") !== -1) {
-          try { localStorage.setItem(STOP_KEY, stops[i].stop); } catch (e) {}
+        if (stops[i].stop && nameMatches(stops[i].name_tc, item.stopName)) {
           return stops[i].stop;
         }
       }
@@ -120,67 +193,62 @@
     });
   }
 
-  function minutesUntil(date) {
-    return Math.max(0, Math.round((date.getTime() - Date.now()) / 60000));
+  function showState(row, text) {
+    row.right.textContent = "";
+    row.right.appendChild(el("div", "state", text));
   }
 
-  function formatTime(date) {
-    return date.toLocaleTimeString("zh-HK", {
-      hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Hong_Kong"
-    });
-  }
-
-  function render(etas) {
-    content.textContent = "";
+  function showEtas(row, etas) {
     if (!etas.length) {
-      showStatus("暫時冇班次", false);
+      showState(row, "冇班次");
       return;
     }
+    row.right.textContent = "";
+    var minutes = el("div", "minutes");
+    etas.slice(0, 3).forEach(function (item) {
+      var mins = Math.max(0, Math.round((new Date(item.eta).getTime() - Date.now()) / 60000));
+      minutes.appendChild(el("span", "", String(mins)));
+    });
+    row.right.appendChild(minutes);
+    row.right.appendChild(el("div", "unit", "分鐘"));
+  }
 
-    etas.forEach(function (item, index) {
-      var etaDate = new Date(item.eta);
-      var mins = minutesUntil(etaDate);
-      if (index === 0) {
-        var first = el("section", "first");
-        first.appendChild(el("div", "minutes", mins === 0 ? "即將" : String(mins)));
-        first.appendChild(el("div", "unit", mins === 0 ? "到站" : "分鐘後到站"));
-        first.appendChild(el("div", "dest", "往 " + (item.dest_tc || "")));
-        first.appendChild(el("div", "time", "到站時間 " + formatTime(etaDate)));
-        if (item.rmk_tc) first.appendChild(el("div", "remark", item.rmk_tc));
-        content.appendChild(first);
-      } else {
-        var row = el("section", "eta");
-        var left = el("div", "left");
-        left.appendChild(el("div", "dest", "往 " + (item.dest_tc || "")));
-        left.appendChild(el("div", "time", "到站時間 " + formatTime(etaDate)));
-        if (item.rmk_tc) left.appendChild(el("div", "remark", item.rmk_tc));
-        var right = el("div", "minutes");
-        right.appendChild(document.createTextNode(mins === 0 ? "即將到站" : String(mins) + " "));
-        if (mins !== 0) right.appendChild(el("small", "", "分鐘"));
-        row.appendChild(left);
-        row.appendChild(right);
-        content.appendChild(row);
-      }
+  function loadRoute(row, cache) {
+    var item = row.item;
+    var key = cacheKey(item);
+    var stopPromise = cache[key]
+      ? Promise.resolve(cache[key])
+      : findStopId(item).then(function (stopId) {
+          cache[key] = stopId;
+          writeCache(cache);
+          return stopId;
+        });
+
+    return stopPromise.then(function (stopId) {
+      return fetchJson(etaUrl(item, stopId));
+    }).then(function (result) {
+      var etas = (result.data || []).filter(function (entry) {
+        return entry.dest_tc === item.dest && entry.eta && !isNaN(new Date(entry.eta).getTime());
+      }).sort(function (a, b) {
+        return new Date(a.eta) - new Date(b.eta);
+      });
+      showEtas(row, etas);
+    }).catch(function () {
+      showState(row, "攞唔到");
     });
   }
 
   function load() {
     if (loading || document.hidden) return;
     loading = true;
-    findStopId().then(function (stopId) {
-      return fetchJson("https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/" + encodeURIComponent(stopId) + "/587");
-    }).then(function (result) {
-      var etas = (result.data || []).filter(function (item) {
-        return item.eta && !isNaN(new Date(item.eta).getTime());
-      }).sort(function (a, b) {
-        return new Date(a.eta) - new Date(b.eta);
+    var cache = readCache();
+    Promise.all(rows.map(function (row) {
+      return loadRoute(row, cache);
+    })).then(function () {
+      updated.textContent = "最後更新 " + new Date().toLocaleTimeString("zh-HK", {
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+        hour12: false, timeZone: "Asia/Hong_Kong"
       });
-      render(etas);
-      updated.textContent = "最後更新 " + formatTime(new Date());
-    }).catch(function () {
-      showStatus("未能取得到站時間，請檢查網絡後再試。", true);
-      updated.textContent = "";
-    }).then(function () {
       loading = false;
     });
   }
